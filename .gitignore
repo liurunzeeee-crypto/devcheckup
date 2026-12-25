@@ -1,0 +1,20 @@
+# Bundled runtime is packaged only into Release artifacts, never committed to Git
+.runtime/
+.build-cache/
+
+# Python caches & local config
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+env_check_config.json
+
+# Build & report outputs
+build/
+dist/
+env-check-report/
+ci-smoke-report/
+
+# OS noise
+.DS_Store
+Thumbs.db

@@ -1,0 +1,33 @@
+{
+  "profiles": ["web", "python", "ai"],
+  "network": true,
+  "network_timeout": 2.0,
+  "formats": ["json", "md", "html"],
+  "minimum_versions": {
+    "python": "3.10",
+    "node": "20.0",
+    "git": "2.30"
+  },
+  "extra_tools": [
+    {
+      "id": "flutter",
+      "name": "Flutter",
+      "category": "other",
+      "commands": ["flutter"],
+      "version_args": ["--version"],
+      "timeout": 12,
+      "hint": "安装 Flutter 并把 flutter 命令加入 PATH。"
+    }
+  ],
+  "extra_requirements": {
+    "mobile": [
+      {
+        "label": "Flutter SDK",
+        "any_tools": ["flutter"],
+        "required": true,
+        "purpose": "跨平台移动应用开发",
+        "hint": "安装 Flutter 并把它加入 PATH。"
+      }
+    ]
+  }
+}

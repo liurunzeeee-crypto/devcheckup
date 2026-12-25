@@ -1,0 +1,55 @@
+name: Build Offline Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-win64-offline:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify tag matches TOOL_VERSION (tag pushes only)
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os, re, pathlib
+          src = pathlib.Path("env_check.py").read_text(encoding="utf-8")
+          ver = re.search(r'^TOOL_VERSION\s*=\s*"([^"]+)"', src, re.M).group(1)
+          tag = os.environ["GITHUB_REF_NAME"]
+          assert tag == f"v{ver}", f"tag {tag} does not match TOOL_VERSION {ver}"
+          PY
+
+      - name: Run tests
+        run: python test_env_check.py
+
+      - name: Build offline zip (downloads & verifies Python embed + pip wheel)
+        run: python scripts/build_offline_zip.py --arch amd64
+
+      - name: Create GitHub Release and upload zip + sha256 (tag pushes)
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $files = Get-ChildItem dist -File | ForEach-Object { $_.FullName }
+          gh release create $env:GITHUB_REF_NAME $files --generate-notes --title "env-check $env:GITHUB_REF_NAME"
+
+      - name: Upload build artifact for manual workflow runs
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: env-check-win64-offline
+          path: |
+            dist/*.zip
+            dist/*.zip.sha256
