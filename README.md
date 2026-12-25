@@ -1,21 +1,36 @@
-# env-check：跨平台开发环境体检
+# devcheckup：离线可用的开发环境体检
 
 **[English README](README.en.md)**
 
-一个**只读、零第三方依赖**的环境体检脚本，用来回答三个问题：
+`devcheckup`（核心引擎脚本为 `env_check.py`）是一个**只读、零第三方依赖**的环境体检工具，用来回答三个问题：
 
 1. 这台机器现在有什么：系统、资源、运行时、工具、编辑器、浏览器、AI 工具与网络状态。
 2. 这台机器离“能写网页 / 能写 Python 程序 / 能让 AI 辅助编程”还差什么。
 3. 换一台机器时，怎样用同一份报告比较差异，并把报告交给 AI 助手给安装建议。
 
-它会生成三份内容一致的报告：**HTML**（浏览器打开，适合人看）、**Markdown**（适合聊天框与笔记）、**JSON**（适合 AI、脚本和 CI）。
+它会生成三份内容一致的报告：**HTML**（浏览器打开，适合人看，自带筛选交互）、**Markdown**（适合聊天框与笔记）、**JSON**（适合 AI、脚本和 CI）。
 
 > **两种获取方式**：
-> - **无 Python / 离线机器（推荐）**：到本仓库 **GitHub Releases** 下载 `env-check-*-win64-offline.zip`（自带官方签名的便携 Python 3.12.10 与 pip 模块），完整解压后双击 `run-windows.cmd` 即可，不下载任何东西。Git 仓库本身**不包含** `.runtime` 二进制目录，由 GitHub Actions 在发版时自动构建并校验签名/哈希。
-> - **本机已有 Python 3.8+**：直接 clone 源码运行 `python env_check.py --no-network`，无需解压任何额外运行时。
+> - **没有系统 Python / 离线机器**：到本仓库 **GitHub Releases** 下载发行压缩包（见下表），完整解压后双击即可，不需要管理员权限。Git 仓库本身**不包含** `.runtime` 二进制，所有离线包与 exe 包都由 GitHub Actions 在推送 `v*` 标签时自动构建并验证。
+> - **本机已有 Python 3.8+**：直接 clone 源码运行 `python env_check.py --no-network`。
 
-### 1.0.1 说明
-完整变更记录见 [`CHANGELOG.md`](CHANGELOG.md)。1.0.1 修复了中文用户名/路径下 `run-windows.cmd` 乱码失败、便携 `pip.exe` 绝对路径失效、Windows 11 版本名误判，并为 Python 包管理加入了 `python -m pip` 交叉验证与归属提示。
+### Releases 发行包怎么选
+
+| 发行压缩包 | 适用场景 | 入口与特点 |
+|---|---|---|
+| `devcheckup-*-win64-offline.zip` | 离线机房、无外网、杀软严格的环境（**优先推荐**） | 解压后运行 `run-windows.cmd`；内置官方 PSF 签名便携 Python 3.12.10（签名校验后打包），每个 exe 均为官方原生签名 |
+| `devcheckup-*-win64-exe.zip` | 想直接双击单个程序、自动弹出网页报告 | 解压后保留整个 `devcheckup` 文件夹，双击 `devcheckup.exe`；PyInstaller 打包，无需 Python，自动打开 HTML 报告并支持回车退出 |
+
+两种压缩包都会附带对应的 `.sha256` 校验文件。
+
+## AI 辅助开发说明
+
+本项目采用「**人类提出需求与验收标准、负责多机实测把关；AI 辅助编写代码、排查缺陷与整理文档**」的协作模式开发，主要使用的代码辅助 AI 模型为：
+
+- **DeepSeek V4.1 Flash**（深度求索）：早期版本（1.0.0）的主体功能实现、Windows 便携 Python 引导与无 Python 回退方案、初版测试与中文文档。
+- **Kimi K3.2-Flash**（月之暗面）：1.0.1 实机审计与关键缺陷修复（中文路径启动器编码、不可迁移 `pip.exe`、Windows 11 识别、`python -m pip` 交叉验证）、1.1.0 双击交互体验与 PyInstaller 打包适配、GitHub Actions CI/Release 自动打包流程及开源仓库整理。
+
+版本演进详情见 [`CHANGELOG.md`](CHANGELOG.md)。
 
 ---
 
@@ -23,7 +38,7 @@
 
 ### Windows
 
-1. 到 **Releases** 页面下载离线完整包（`env-check-*-win64-offline.zip`）并完整解压，双击 `run-windows.cmd`。不要把 `run-windows.cmd` 单独复制出来，要连同包内 `.runtime\python` 目录一起保留。若从源码仓库直接运行，则使用系统 Python 3.8+（或先用在线引导自动补齐 `.runtime`）。
+1. 到 **Releases** 页面下载离线完整包（`devcheckup-*-win64-offline.zip`）并完整解压，双击 `run-windows.cmd`（若下载的是 `devcheckup-*-win64-exe.zip`，则双击文件夹里的 `devcheckup.exe`）。不要把启动脚本单独复制出来，要连同包内 `.runtime\python` 或 `devcheckup.exe` 所在的完整目录一起保留。若从源码仓库直接运行，则使用系统 Python 3.8+（或先用在线引导自动补齐 `.runtime`）。
 2. 没有系统 Python 时会使用工具目录自带的 `.runtime\python`（Windows x64，Python 3.12.10 + pip 26.3.1），不联网、不需要管理员权限，直接生成完整版报告。离线时如果没有特别必要，可运行 `run-windows.cmd --no-network` 跳过约几秒的网络探测。
 3. 要把结果交给 AI 时，优先发送 `env-report.md` 或 `env-report.json`。
 
@@ -309,7 +324,8 @@ python test_env_check.py -v
 | [`bootstrap-windows.ps1`](bootstrap-windows.ps1) | 把便携 Python + pip 下载到 `.runtime\python` 并运行完整版（失败时启动器回退到快速版） |
 | [`fallback-windows.ps1`](fallback-windows.ps1) | Windows 自带 PowerShell 的离线快速体检（UTF-8 BOM，Windows PowerShell 5.1+） |
 | `.runtime\python` | Windows x64 便携 Python 3.12.10 + pip 模块（**不提交进 Git 仓库**，仅随 Release 离线 zip 附带，由构建脚本生成） |
-| [`scripts/build_offline_zip.py`](scripts/build_offline_zip.py) | 离线发行包构建脚本：下载/校验 Python embed 与 pip wheel、清理不可迁移的 `pip*.exe`、跑受限 PATH 离线冒烟后打包并生成 SHA-256 文件 |
+| [`scripts/build_offline_zip.py`](scripts/build_offline_zip.py) | 便携 Python 离线包构建脚本：下载/校验 Python embed 与 pip wheel、清理不可迁移的 `pip*.exe`、跑受限 PATH 离线冒烟后打包并生成 SHA-256 文件 |
+| [`scripts/build_exe_zip.py`](scripts/build_exe_zip.py) | PyInstaller `devcheckup.exe` 包构建脚本：`--onedir --console` 打包（含 `--hidden-import sqlite3`），验证版本与 frozen 离线报告后压缩并生成 SHA-256 文件 |
 | [`run-unix.sh`](run-unix.sh) | Linux / macOS 启动器 |
 | [`env_check_config.example.json`](env_check_config.example.json) | 配置示例（复制为 `env_check_config.json` 后生效；该文件已被 `.gitignore` 忽略，避免误提交内网地址） |
 | [`test_env_check.py`](test_env_check.py) | 单元测试、回归测试与端到端测试 |

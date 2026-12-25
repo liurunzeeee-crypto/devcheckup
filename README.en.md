@@ -1,8 +1,8 @@
-# env-check: Offline-Ready Developer Environment Checkup
+# devcheckup: Offline-Ready Developer Environment Checkup
 
 [中文说明](README.md) | **English**
 
-A **read-only, zero-third-party-dependency** Python tool that answers three questions:
+**devcheckup** (core engine: `env_check.py`) is a **read-only, zero-third-party-dependency** Python tool that answers three questions:
 
 1. What does this machine have? (OS, CPU/RAM/disks, runtimes, dev tools, editors, browsers, AI CLIs, network reachability)
 2. What is missing for **Web development**, **Python development**, or **AI-assisted coding**?
@@ -21,7 +21,9 @@ It produces **three matching formats** from one dataset: **HTML** (self-containe
 
 ### Option A — Offline bundle for restricted Windows machines (recommended)
 
-1. Download `env-check-<version>-win64-offline.zip` (and its `.sha256` file) from GitHub **Releases**, and extract the **entire** archive (keep `.runtime\python` next to `run-windows.cmd`).
+1. Download one of the archives from GitHub **Releases** (plus its `.sha256` file) and extract the **entire** archive:
+   - `devcheckup-<version>-win64-offline.zip`: bundles the official PSF-signed portable Python 3.12.10 (run `run-windows.cmd`; best for antivirus-restricted offline labs).
+   - `devcheckup-<version>-win64-exe.zip`: PyInstaller-packaged `devcheckup.exe` (double-click `devcheckup.exe` inside the extracted `devcheckup` folder; auto-opens the HTML report in your browser).
 2. Run `run-windows.cmd` (double-click) or:
 
 ```bat
@@ -55,6 +57,15 @@ python scripts/build_offline_zip.py --help  # Offline bundle builder (Windows; u
 ```
 
 GitHub Actions runs tests on Windows, Ubuntu and macOS, checks Python 3.8 syntax compatibility, and builds + verifies the offline Windows zip on every `v*` tag (verifying the official Python Authenticode signature and pip wheel SHA-256 before packaging).
+
+## AI-assisted development
+
+This project was built in a **human-in-the-loop** workflow: a human maintainer set the requirements, verified edge cases on real machines, and ran acceptance testing, with code assistance from two large language models:
+
+- **DeepSeek V4.1 Flash** (DeepSeek): initial 1.0.0 engine features, Windows portable-Python bootstrap and PowerShell fallback design, initial tests and Chinese docs.
+- **Kimi K3.2-Flash** (Moonshot AI): 1.0.1 audit and bug fixes (non-ASCII launcher encoding, non-relocatable `pip.exe`, Windows 11 detection, `python -m pip` cross-checks), 1.1.0 double-click UX and PyInstaller packaging support, CI/Release automation and open-source repository preparation.
+
+See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
 ## License
 

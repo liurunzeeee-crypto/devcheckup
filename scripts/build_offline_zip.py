@@ -292,7 +292,7 @@ def main(argv=None) -> int:
         clean_runtime_dir(py_dir)
 
         stage_root = work / "stage"
-        stage_pkg = stage_root / "env-check"
+        stage_pkg = stage_root / "devcheckup"
         stage_pkg.mkdir(parents=True)
         for name in SOURCE_FILES:
             src = REPO_ROOT / name
@@ -305,7 +305,7 @@ def main(argv=None) -> int:
         clean_runtime_dir(stage_pkg / ".runtime" / "python")
 
         label_arch = "win64" if args.arch == "amd64" else f"win-{args.arch}"
-        zip_name = f"env-check-{ver}-{label_arch}-offline.zip"
+        zip_name = f"devcheckup-{ver}-{label_arch}-offline.zip"
         zip_path = dist_dir / zip_name
         tmp_zip = dist_dir / (zip_name + ".part")
         with zipfile.ZipFile(tmp_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
@@ -313,7 +313,7 @@ def main(argv=None) -> int:
                 rel = p.relative_to(stage_pkg).as_posix()
                 if "__pycache__" in rel or rel.endswith(".pyc"):
                     continue
-                zf.write(p, f"env-check/{rel}")
+                zf.write(p, f"devcheckup/{rel}")
         tmp_zip.replace(zip_path)
 
     digest = sha256_file(zip_path)

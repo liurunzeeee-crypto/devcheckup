@@ -5,6 +5,8 @@
 ## [1.1.0] - 2026-12-25
 
 ### Added
+- 开源仓库正式定名为 **`devcheckup`**（GitHub 无重名，核心引擎脚本保留 `env_check.py` 以兼容现有命令）；Release 同时自动产出便携 Python 离线包（`devcheckup-*-win64-offline.zip`）与 PyInstaller 桌面体验包（`devcheckup-*-win64-exe.zip`，含 `devcheckup.exe`）。
+- 在中英文 README 中注明 AI 辅助开发参与模型（DeepSeek V4.1 Flash、Kimi K3.2-Flash）与人工验收分工。
 - 双击直接运行 `.exe` / `.py`（无命令行参数）时，体检结束自动用默认浏览器打开 HTML 报告；在交互式控制台中结束前等待回车，避免窗口一闪而过（非 TTY 管道/CI 环境自动跳过等待）。
 - 新增 `--open-report`（带参运行也自动在浏览器打开 HTML）与 `--no-pause`（禁用结束回车等待）参数；`run-windows.cmd` 无参运行时自动传 `--open-report --no-pause` 以复用批处理自身的 `pause`。
 - 打包为 PyInstaller exe（`sys.frozen`）时，`python_runtime.frozen` 标为 `true`，报告「脚本 Python」栏改标为「打包运行时（内嵌 Python）」并明确说明不代表系统 Python 环境，不再因内嵌模块裁剪产生误导性描述。

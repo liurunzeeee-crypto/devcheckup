@@ -1,4 +1,4 @@
-name: Build Offline Release
+name: Build Offline & EXE Releases
 
 on:
   push:
@@ -9,14 +9,14 @@ permissions:
   contents: write
 
 jobs:
-  build-win64-offline:
+  build-win64-packages:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.13"
 
       - name: Verify tag matches TOOL_VERSION (tag pushes only)
         if: startsWith(github.ref, 'refs/tags/')
@@ -33,23 +33,40 @@ jobs:
       - name: Run tests
         run: python test_env_check.py
 
-      - name: Build offline zip (downloads & verifies Python embed + pip wheel)
+      - name: Install PyInstaller
+        run: python -m pip install "pyinstaller>=6.10,<7"
+
+      - name: Build portable-Python offline zip (PSF signature + sha256 verified)
         run: python scripts/build_offline_zip.py --arch amd64
 
-      - name: Create GitHub Release and upload zip + sha256 (tag pushes)
+      - name: Build PyInstaller EXE zip (onedir)
+        run: python scripts/build_exe_zip.py
+
+      - name: Create GitHub Release and upload all zip + sha256 files (tag pushes)
         if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $files = Get-ChildItem dist -File | ForEach-Object { $_.FullName }
-          gh release create $env:GITHUB_REF_NAME $files --generate-notes --title "env-check $env:GITHUB_REF_NAME"
+          $notes = @'
+## devcheckup Windows 产物（二选一）
 
-      - name: Upload build artifact for manual workflow runs
+| 压缩包 | 适合场景 | 使用方法 |
+|---|---|---|
+| `*-win64-offline.zip` | 离线机房、受保护机器、杀软严格环境（优先推荐） | 内置官方签名便携 Python 3.12.10（PSF 签名已校验），完整解压后运行 `run-windows.cmd` |
+| `*-win64-exe.zip` | 想直接双击 `devcheckup.exe`、自动在浏览器弹出 HTML 报告 | PyInstaller 打包（onedir），无需系统 Python；解压后保留整个 `devcheckup` 文件夹再双击 |
+
+每个 zip 都附带对应的 `.sha256` 校验文件，可用 `Get-FileHash <文件> -Algorithm SHA256` 核对完整性。
+'@
+          Set-Content -Path (Join-Path $env:RUNNER_TEMP "release-notes.md") -Value $notes -Encoding utf8
+          gh release create $env:GITHUB_REF_NAME $files --title "devcheckup $env:GITHUB_REF_NAME" --notes-file (Join-Path $env:RUNNER_TEMP "release-notes.md")
+
+      - name: Upload build artifacts for manual workflow runs
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
-          name: env-check-win64-offline
+          name: devcheckup-win64-packages
           path: |
             dist/*.zip
             dist/*.zip.sha256
