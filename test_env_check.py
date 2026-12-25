@@ -538,5 +538,85 @@ class RegressionV101Tests(unittest.TestCase):
         self.assertNotIn("fallback", report["meta"])
 
 
+class DesktopUxV110Tests(unittest.TestCase):
+    """针对 1.1.0 双击自动开报告、回车暂停与打包运行时说明的测试。"""
+
+    def test_frozen_python_runtime_is_clearly_labeled(self):
+        with mock.patch.object(sys, "frozen", True, create=True), \
+             mock.patch.object(sys, "executable", r"C:\\tools\\env-check.exe"):
+            r = env_check.collect_python_runtime()
+        self.assertTrue(r["frozen"])
+        self.assertIn("内嵌 Python 运行时", r["note"])
+        self.assertIn("env-check.exe", r["executable"])
+        # frozen 模式下不根据内嵌打包差异弹系统级 ssl 缺失告警
+        notes = env_check.build_notes(
+            {"disks": [], "memory": {}}, {"enabled": False, "targets": []},
+            None, [], {"frozen": True, "modules": {"ssl": False}},
+        )
+        self.assertFalse(any("缺少 ssl" in n["text"] for n in notes))
+
+        r_norm = env_check.collect_python_runtime()
+        self.assertFalse(r_norm.get("frozen"))
+
+    def _run_main_with_mocks(self, cli_args, stdin_tty=True, stdout_tty=True):
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_html = str(Path(tmp) / "env-report.html")
+            opened = []
+            inputs = []
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout), \
+                 mock.patch.object(env_check, "run_audit", return_value={}), \
+                 mock.patch.object(env_check, "write_reports", return_value={"html": fake_html}), \
+                 mock.patch.object(env_check, "print_summary"), \
+                 mock.patch.object(env_check.webbrowser, "open", side_effect=lambda u: opened.append(u) or True), \
+                 mock.patch.object(env_check.sys.stdin, "isatty", return_value=stdin_tty), \
+                 mock.patch.object(env_check.sys.stdout, "isatty", return_value=stdout_tty), \
+                 mock.patch("builtins.input", side_effect=lambda prompt="": inputs.append(prompt) or ""):
+                code = env_check.main(cli_args)
+            return code, opened, inputs, stdout.getvalue()
+
+    def test_double_click_opens_browser_and_pauses_only_in_tty(self):
+        # 1) 无参双击 + 交互终端：打开浏览器 + 等待回车
+        code, opened, inputs, out = self._run_main_with_mocks([])
+        self.assertEqual(code, 0)
+        self.assertEqual(len(opened), 1)
+        self.assertTrue(opened[0].startswith("file:///") and opened[0].endswith("env-report.html"))
+        self.assertEqual(len(inputs), 1)
+
+        # 2) 无参但在非交互管道中（自动化/重定向）：打开报告但不阻塞等回车
+        code, opened, inputs, _ = self._run_main_with_mocks([], stdin_tty=False, stdout_tty=False)
+        self.assertEqual(code, 0)
+        self.assertEqual(len(opened), 1)
+        self.assertEqual(inputs, [])
+
+        # 3) 带普通命令行参数：不自动开浏览器、不暂停
+        code, opened, inputs, _ = self._run_main_with_mocks(["--no-network"])
+        self.assertEqual(code, 0)
+        self.assertEqual(opened, [])
+        self.assertEqual(inputs, [])
+
+        # 4) 显式 --open-report：带参也打开报告，且不暂停
+        code, opened, inputs, _ = self._run_main_with_mocks(["--no-network", "--open-report"])
+        self.assertEqual(len(opened), 1)
+        self.assertEqual(inputs, [])
+
+        # 5) 显式 --no-pause（如 run-windows.cmd 自带 pause）：不重复暂停也不自动开
+        code, opened, inputs, _ = self._run_main_with_mocks(["--no-pause"])
+        self.assertEqual(opened, [])
+        self.assertEqual(inputs, [])
+
+    def test_fail_on_unready_still_returns_2_after_desktop_ux(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_html = str(Path(tmp) / "env-report.html")
+            fake_report = {"profiles": [{"status": "attention"}]}
+            with mock.patch.object(env_check, "run_audit", return_value=fake_report), \
+                 mock.patch.object(env_check, "write_reports", return_value={"html": fake_html}), \
+                 mock.patch.object(env_check, "print_summary"), \
+                 mock.patch.object(env_check.webbrowser, "open", return_value=True), \
+                 contextlib.redirect_stdout(io.StringIO()):
+                code = env_check.main(["--fail-on-unready", "--open-report"])
+        self.assertEqual(code, 2)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

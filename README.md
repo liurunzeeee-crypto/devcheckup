@@ -154,6 +154,8 @@ python env_check.py --help
 --label TEXT          给报告起别名，例如“机房-A / 家里电脑”；不要放隐私
 --show-identity       显示真实主机名与用户名（默认隐藏）
 --fail-on-unready     任一已选方向不是“已就绪”时退出码为 2，适合 CI 或装机验收
+--open-report         报告生成后用默认浏览器打开 HTML 报告（需包含 html 格式）
+--no-pause            双击无参运行时结束后也不等待回车
 --verbose, -v         终端额外列出已发现工具与可选缺口
 --version             显示脚本版本
 --help                查看帮助
@@ -169,6 +171,11 @@ python env_check.py --profiles web,ai --format md,json --output-dir D:\env-repor
 python env_check.py --fail-on-unready --profiles web --format json
 python env_check.py --config env_check_config.json --profiles mobile --label "我的 Flutter 工作站"
 ```
+
+### 双击运行与打包成 exe 的体验
+
+- **直接双击 `.exe` 或 `.py`（不带任何命令行参数）**：体检完成后自动用默认浏览器打开 `env-report.html`；若运行在交互式终端窗口中，结束前会显示「按回车键关闭本窗口」，避免窗口一闪而过。加 `--no-pause` 可关闭这一等待（`run-windows.cmd` 双击时会自动带上 `--open-report --no-pause`，复用批处理自身的 `pause` 不重复按键）。
+- **打包成 exe（PyInstaller）时**：推荐 `--onedir --console` 保留控制台信息，按需加 `--hidden-import sqlite3`；报告里「脚本 Python」一栏会改标为「打包运行时（内嵌 Python）」，仅说明 exe 内嵌解释器版本与内嵌库情况，不代表系统 Python 环境（系统 Python 仍以工具清单为准）。桌面演示版命令：`pyinstaller --clean --noconfirm --onedir --console --hidden-import sqlite3 --name env-check env_check.py`。
 
 ---
 
@@ -291,7 +298,7 @@ python env_check.py --config env_check_config.json --profiles mobile
 python test_env_check.py -v
 ```
 
-[`test_env_check.py`](test_env_check.py) 覆盖版本解析、URL 脱敏、适配判定、配置校验、CLI 退出码、进程树超时终止、端到端报告写入，以及 1.0.1 修复的 Windows 11 识别、`python -m pip` 交叉验证与中文路径启动器回归测试；端到端测试还会注入一个假的 API Key 与带密码的代理，确认它们不会出现在任何报告文件里。当前共 29 个测试，只用标准库。
+[`test_env_check.py`](test_env_check.py) 覆盖版本解析、URL 脱敏、适配判定、配置校验、CLI 退出码、进程树超时终止、端到端报告写入，以及 Win11 识别、`python -m pip` 交叉验证、中文路径启动器与 1.1.0 双击体验/打包运行时标识回归测试；端到端测试还会注入一个假的 API Key 与带密码的代理，确认它们不会出现在任何报告文件里。当前共 32 个测试，只用标准库。
 
 文件说明：
 

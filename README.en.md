@@ -50,7 +50,7 @@ Copy `env_check_config.example.json` to `env_check_config.json` (git-ignored) to
 ## Development
 
 ```bash
-python test_env_check.py                 # 29 unit + regression tests, stdlib only
+python test_env_check.py                 # 32 unit + regression tests, stdlib only
 python scripts/build_offline_zip.py --help  # Offline bundle builder (Windows; used by CI)
 ```
 

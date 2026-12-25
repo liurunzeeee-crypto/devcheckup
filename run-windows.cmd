@@ -3,6 +3,8 @@ setlocal EnableExtensions
 set "PYTHONUTF8=1"
 set "SCRIPT=%~dp0env_check.py"
 set "PY="
+set "AUTO_OPEN="
+if "%~1"=="" set "AUTO_OPEN=--open-report --no-pause"
 
 rem --- 1) Python commands on PATH -------------------------------------------
 rem Invoke launchers directly instead of capturing sys.executable via for /f:
@@ -41,19 +43,19 @@ if defined PY goto :run
 goto :no_python
 
 :run_py
-call py -3 "%SCRIPT%" %*
+call py -3 "%SCRIPT%" %* %AUTO_OPEN%
 goto :done
 
 :run_python
-call python "%SCRIPT%" %*
+call python "%SCRIPT%" %* %AUTO_OPEN%
 goto :done
 
 :run_python3
-call python3 "%SCRIPT%" %*
+call python3 "%SCRIPT%" %* %AUTO_OPEN%
 goto :done
 
 :run
-"%PY%" "%SCRIPT%" %*
+"%PY%" "%SCRIPT%" %* %AUTO_OPEN%
 goto :done
 
 :done

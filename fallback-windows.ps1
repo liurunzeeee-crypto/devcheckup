@@ -6,7 +6,7 @@
 # 注意：本文件需以 UTF-8 with BOM 保存，Windows PowerShell 5.1 才能正确读取中文。
 
 $ErrorActionPreference = 'Stop'
-$script:FallbackVersion = '1.0.1-fallback'
+$script:FallbackVersion = '1.1.0-fallback'
 $script:ShowIdentity = $false
 $script:Label = ''
 $script:OutputDirArg = ''

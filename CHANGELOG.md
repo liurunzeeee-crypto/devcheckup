@@ -2,6 +2,14 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格的版本记录，并采用语义化版本号。
 
+## [1.1.0] - 2026-12-25
+
+### Added
+- 双击直接运行 `.exe` / `.py`（无命令行参数）时，体检结束自动用默认浏览器打开 HTML 报告；在交互式控制台中结束前等待回车，避免窗口一闪而过（非 TTY 管道/CI 环境自动跳过等待）。
+- 新增 `--open-report`（带参运行也自动在浏览器打开 HTML）与 `--no-pause`（禁用结束回车等待）参数；`run-windows.cmd` 无参运行时自动传 `--open-report --no-pause` 以复用批处理自身的 `pause`。
+- 打包为 PyInstaller exe（`sys.frozen`）时，`python_runtime.frozen` 标为 `true`，报告「脚本 Python」栏改标为「打包运行时（内嵌 Python）」并明确说明不代表系统 Python 环境，不再因内嵌模块裁剪产生误导性描述。
+- 新增双击体验与 frozen 运行时回归测试（测试总数 29 → 32）。
+
 ## [1.0.1] - 2026-12-25
 
 ### Fixed

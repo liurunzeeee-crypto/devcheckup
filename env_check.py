@@ -44,13 +44,14 @@ import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
+import webbrowser
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 
 TOOL_NAME = "env-check"
-TOOL_VERSION = "1.0.1"
+TOOL_VERSION = "1.1.0"
 SCHEMA_VERSION = 1
 
 IS_WINDOWS = os.name == "nt"
@@ -790,6 +791,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--show-identity", action="store_true", help="在报告中显示真实机器名和用户名（默认隐藏）")
     parser.add_argument("--fail-on-unready", action="store_true", help="任一已选方向不是“已就绪”时以退出码 2 结束，适合 CI")
     parser.add_argument("--verbose", "-v", action="store_true", help="在终端额外列出已发现的关键工具")
+    parser.add_argument("--open-report", action="store_true", help="报告生成后用默认浏览器打开 HTML 报告（需包含 html 格式）")
+    parser.add_argument("--no-pause", action="store_true", help="双击无参运行时结束后也不等待回车（供启动器或自动化调用）")
     parser.add_argument("--version", action="version", version=f"%(prog)s {TOOL_VERSION}")
     return parser
 
@@ -1502,14 +1505,21 @@ def collect_python_runtime() -> Dict[str, Any]:
             pass
     except Exception:
         pass
+    is_frozen = bool(getattr(sys, "frozen", False))
+    note = (
+        "这是打包进 exe 的内嵌 Python 运行时，仅负责执行体检脚本，不代表系统 Python 环境（系统 Python 请看工具清单）。"
+        if is_frozen else
+        "这是运行脚本的 Python，不等于系统 PATH 中的开发用 Python。"
+    )
     return {
         "version": platform.python_version(),
         "implementation": platform.python_implementation(),
         "executable": shorten_path(sys.executable),
+        "frozen": is_frozen,
         "openssl": openssl,
         "modules": modules,
         "ca_bundle": {"file": ca_file, "directory": ca_path, "loaded_ca_count": loaded_cas},
-        "note": "这是运行脚本的 Python，不等于系统 PATH 中的开发用 Python。",
+        "note": note,
     }
 
 
@@ -2699,7 +2709,7 @@ def build_notes(
             add("warn", note)
 
     modules = python_runtime.get("modules") or {}
-    if modules.get("ssl") is False:
+    if not python_runtime.get("frozen") and modules.get("ssl") is False:
         add("warn", "运行脚本的 Python 缺少 ssl 模块，HTTPS 依赖安装和部分 AI 工具可能无法使用。")
     return notes
 
@@ -2974,8 +2984,9 @@ def render_markdown(report: Dict[str, Any]) -> str:
     add(f"| Shell / 终端 | {_md_cell(system.get('shell', '未识别'))} / {_md_cell(system.get('terminal', '未识别'))} |")
     add(f"| 语言环境 | {_md_cell(system.get('locale', '未识别'))} · 编码 {_md_cell(system.get('encoding', '未知'))} |")
     add(f"| 时区 | {_md_cell(system.get('timezone', '未识别'))} |")
+    py_label = "打包运行时（内嵌 Python）" if python_runtime.get("frozen") else "脚本 Python"
     add(
-        f"| 脚本 Python | {_md_cell(python_runtime['implementation'])} {_md_cell(python_runtime['version'])}"
+        f"| {py_label} | {_md_cell(python_runtime['implementation'])} {_md_cell(python_runtime['version'])}"
         f"（{_md_cell(python_runtime.get('executable', '未知位置'))}） |"
     )
     add()
@@ -3194,7 +3205,8 @@ def render_markdown(report: Dict[str, Any]) -> str:
         if wsl.get("note"):
             add(f"- 说明：{wsl['note']}")
         add()
-    add("### Python 运行环境（脚本解释器）")
+    py_section_title = "打包运行时（内嵌 Python）" if python_runtime.get("frozen") else "Python 运行环境（脚本解释器）"
+    add(f"### {py_section_title}")
     add()
     add(f"- 版本：{python_runtime['implementation']} {python_runtime['version']}；OpenSSL：{python_runtime.get('openssl') or '未知'}。")
     add(f"- 说明：{python_runtime.get('note', '')}")
@@ -3508,7 +3520,7 @@ def render_html(report: Dict[str, Any]) -> str:
         ("操作系统", _os_summary(system), True),
         ("主机名 / 用户名", identity_text, True),
         ("权限 / 运行环境", f"{_privilege_label(system)} · {_mode_label(system)}", True),
-        ("脚本 Python", f"{python_runtime['implementation']} {python_runtime['version']} · {python_runtime.get('executable', '')}", True),
+        ("打包运行时（内嵌 Python）" if python_runtime.get("frozen") else "脚本 Python", f"{python_runtime['implementation']} {python_runtime['version']} · {python_runtime.get('executable', '')}", True),
         ("CPU", f"{cpu.get('model') or '未识别'} · {cpu.get('logical_cores') or '未知'} 逻辑核心", True),
         ("内存", f"共 {_fmt_mb(memory.get('total_mb'))} · 可用 {_fmt_mb(memory.get('available_mb'))}", True),
     ]
@@ -3733,13 +3745,17 @@ def render_html(report: Dict[str, Any]) -> str:
     # System & details ------------------------------------------------------
     add('<section class="panel" id="details"><h2>系统与开发设置</h2>')
     add('<p class="panel-lead">脚本运行环境、Git、WSL 以及 Windows 上与开发直接相关的开关。</p>')
-    add("<h3>Python 运行环境（脚本解释器）</h3>")
+    add("<h3>Python 运行环境（脚本解释器）</h3>" if not python_runtime.get("frozen") else "<h3>打包运行时（内嵌 Python）</h3>")
     add('<div class="kv">')
     add(f'<div>版本</div><div>{esc(python_runtime["implementation"])} {esc(python_runtime["version"])} · OpenSSL {esc(python_runtime.get("openssl") or "未知")}</div>')
     add(f'<div>路径</div><div class="mono">{esc(python_runtime.get("executable", ""))}</div>')
     modules = python_runtime.get("modules", {})
-    module_html = " ".join(tag(module if available else module + " 不可用", "ok" if available else "muted") for module, available in modules.items())
-    add(f"<div>标准库模块</div><div>{module_html}</div>")
+    if python_runtime.get("frozen"):
+        module_html = " ".join(tag(module if available else module + "（未内嵌打包）", "ok" if available else "muted") for module, available in modules.items())
+        add(f"<div>内嵌运行库</div><div>{module_html}</div>")
+    else:
+        module_html = " ".join(tag(module if available else module + " 不可用", "ok" if available else "muted") for module, available in modules.items())
+        add(f"<div>标准库模块</div><div>{module_html}</div>")
     ca = python_runtime.get("ca_bundle", {})
     ca_html = f'文件：{"存在" if ca.get("file") else "未找到"} · 目录：{"存在" if ca.get("directory") else "未找到"}'
     if ca.get("loaded_ca_count") is not None:
@@ -3988,10 +4004,39 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     print()
     print_summary(report, paths, verbose=settings["verbose"])
+    exit_code = 0
     if settings["fail_on_unready"]:
         if any(profile["status"] != "ready" for profile in report["profiles"]):
-            return 2
-    return 0
+            exit_code = 2
+
+    # 双击 exe / 脚本（未传任何参数）时，默认当作交互式桌面运行：自动用浏览器打开 HTML，
+    # 并在交互式终端末尾等待回车，避免控制台窗口一闪而过。命令行带参或管道调用不受影响。
+    raw_args = list(argv) if argv is not None else sys.argv[1:]
+    bare_invocation = not raw_args
+    should_open_html = bool(args.open_report or (bare_invocation and not args.no_pause))
+    if should_open_html:
+        html_path = paths.get("html")
+        if html_path:
+            try:
+                if webbrowser.open(Path(html_path).resolve().as_uri()):
+                    print(f"已在默认浏览器中打开报告：{_console_report_path(html_path)}")
+                else:
+                    print("未能自动唤起浏览器，请手动打开上方 HTML 报告文件。")
+            except Exception as exc:
+                print(f"自动打开浏览器失败（不影响报告文件）：{short_error(exc)}")
+
+    if bare_invocation and not args.no_pause:
+        try:
+            interactive = bool(sys.stdin.isatty() and sys.stdout.isatty())
+        except Exception:
+            interactive = False
+        if interactive:
+            try:
+                input("\n体检完成。按回车键关闭本窗口...")
+            except (EOFError, KeyboardInterrupt):
+                pass
+
+    return exit_code
 
 
 if __name__ == "__main__":
