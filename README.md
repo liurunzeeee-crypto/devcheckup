@@ -28,7 +28,7 @@
 本项目采用「**人类提出需求与验收标准、负责多机实测把关；AI 辅助编写代码、排查缺陷与整理文档**」的协作模式开发，主要使用的代码辅助 AI 模型为：
 
 - **DeepSeek V4.1 Flash**（深度求索）：早期版本（1.0.0）的主体功能实现、Windows 便携 Python 引导与无 Python 回退方案、初版测试与中文文档。
-- **Kimi K3.2-Flash**（月之暗面）：1.0.1 实机审计与关键缺陷修复（中文路径启动器编码、不可迁移 `pip.exe`、Windows 11 识别、`python -m pip` 交叉验证）、1.1.0 双击交互体验与 PyInstaller 打包适配、GitHub Actions CI/Release 自动打包流程及开源仓库整理。
+- **Kimi K3.2-Flash**（月之暗面）：1.0.1 实机审计与关键缺陷修复（中文路径启动器编码、不可迁移 `pip.exe`、Windows 11 识别、`python -m pip` 交叉验证）、1.1.0 双击交互体验与 PyInstaller 打包适配、1.2.0 中英文双语报告（`--lang`）、GitHub Actions CI/Release 自动打包流程及开源仓库整理。
 
 版本演进详情见 [`CHANGELOG.md`](CHANGELOG.md)。
 
@@ -171,6 +171,7 @@ python env_check.py --help
 --fail-on-unready     任一已选方向不是“已就绪”时退出码为 2，适合 CI 或装机验收
 --open-report         报告生成后用默认浏览器打开 HTML 报告（需包含 html 格式）
 --no-pause            双击无参运行时结束后也不等待回车
+--lang zh|en          终端、Markdown 与 HTML 报告语言（默认 zh 中文；en 英文；兜底快速版同样支持）
 --verbose, -v         终端额外列出已发现工具与可选缺口
 --version             显示脚本版本
 --help                查看帮助
@@ -194,6 +195,18 @@ python env_check.py --config env_check_config.json --profiles mobile --label "�
 
 ---
 
+### 中英文双语报告（`--lang`）
+
+加 `--lang en` 可让终端摘要、Markdown 和 HTML 报告以英文输出（默认 `--lang zh` 中文），例如：
+
+```sh
+python env_check.py --no-network --lang en
+# Windows 启动器同样支持：
+run-windows.cmd --no-network --lang en
+```
+
+无 Python 的快速兜底脚本同样识别 `--lang en`（并在 `meta.lang` 中记录 `"en"`）。配置文件中也支持顶层 `"lang": "en"`，命令行 `--lang` 优先级更高。
+
 ## 定制：给不同机器 / 不同工种加检查项
 
 复制 [`env_check_config.example.json`](env_check_config.example.json) 为 `env_check_config.json` 放在脚本旁边（自动读取），或运行时用 `--config` 指定。
@@ -214,6 +227,7 @@ python env_check.py --config env_check_config.json --profiles mobile
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `profiles` | 字符串数组 | 默认检查哪些方向；命令行 `--profiles` 优先 |
+| `lang` | 字符串 | `"zh"` 或 `"en"`，报告语言；命令行 `--lang` 优先（离线包回退精简版同样支持） |
 | `network` | 布尔 | 是否做外网探测；命令行 `--no-network` 可强制关闭 |
 | `network_timeout` | 数字 | 单次 HTTP 尝试超时秒数，0.5–30，默认 2.0；每个目标最多做 HEAD 与极小 GET 两次尝试，总时限约 `2 × 该值 + 0.5` 秒 |
 | `network_targets` | 对象数组 | `[{"label":"公司 npm 源","url":"https://npm.example.com/-/ping"}]`，最多 20 个 |
@@ -313,7 +327,7 @@ python env_check.py --config env_check_config.json --profiles mobile
 python test_env_check.py -v
 ```
 
-[`test_env_check.py`](test_env_check.py) 覆盖版本解析、URL 脱敏、适配判定、配置校验、CLI 退出码、进程树超时终止、端到端报告写入，以及 Win11 识别、`python -m pip` 交叉验证、中文路径启动器与 1.1.0 双击体验/打包运行时标识回归测试；端到端测试还会注入一个假的 API Key 与带密码的代理，确认它们不会出现在任何报告文件里。当前共 32 个测试，只用标准库。
+[`test_env_check.py`](test_env_check.py) 覆盖版本解析、URL 脱敏、适配判定、配置校验、CLI 退出码、进程树超时终止、端到端报告写入，以及 Win11 识别、`python -m pip` 交叉验证、中文路径启动器与 1.1.0 双击体验/打包运行时标识回归测试；端到端测试还会注入一个假的 API Key 与带密码的代理，确认它们不会出现在任何报告文件里。当前共 35 个测试，只用标准库。
 
 文件说明：
 

@@ -470,6 +470,7 @@ class RegressionV101Tests(unittest.TestCase):
         py_only["pip_module"] = {"available": True, "version": "26.1.2"}
         pip_cli = make_tool("pip", "pip", "python", version="26.1.2", min_version="23.0", version_ok=True)
         pip_cli["note"] = "绑定 Python 3.13"
+        pip_cli["bound_python"] = "3.13"
         entries = [py_only, pip_cli]
         result = env_check.evaluate_requirement(req, {e["id"]: e for e in entries}, specs_by_id, [], make_env_info(), empty_ollama(), entries)
         self.assertEqual(result["status"], "ok")
@@ -616,6 +617,78 @@ class DesktopUxV110Tests(unittest.TestCase):
                  contextlib.redirect_stdout(io.StringIO()):
                 code = env_check.main(["--fail-on-unready", "--open-report"])
         self.assertEqual(code, 2)
+
+
+class I18nV120Tests(unittest.TestCase):
+    """针对 1.2.0 中英文双语报告（--lang zh|en）的测试。"""
+
+    def test_cli_lang_en_outputs_and_restores_global_lang(self):
+        prev_lang = env_check._ACTIVE_LANG
+        env_check._MISSING_TR.clear()
+        with tempfile.TemporaryDirectory() as tmp:
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                code = env_check.main([
+                    "--no-network", "--lang", "en", "--output-dir", tmp, "--format", "json,md,html",
+                ])
+            self.assertEqual(code, 0)
+            texts = {
+                fn: (Path(tmp) / fn).read_text(encoding="utf-8")
+                for fn in ("env-report.json", "env-report.md", "env-report.html")
+            }
+            texts["stdout"] = stdout.getvalue()
+
+        data = json.loads(texts["env-report.json"])
+        self.assertEqual(data["meta"]["lang"], "en")
+        self.assertEqual(data["meta"]["tool_version"], env_check.TOOL_VERSION)
+        self.assertEqual(env_check._MISSING_TR, set())
+        self.assertEqual(env_check._ACTIVE_LANG, prev_lang, "语言状态在 main 返回后必须恢复，不能污染后续测试")
+        for name, content in texts.items():
+            for phrase in ("开发环境体检报告", "已就绪", "未检测到", "必需项", "工具清单"):
+                self.assertNotIn(phrase, content, f"{name} 中残留了未翻译文案：{phrase}")
+        self.assertIn("Developer Environment Checkup Report", texts["env-report.html"])
+        self.assertIn("## Readiness Checks", texts["env-report.md"])
+
+    def test_lang_config_validation_and_cli_priority(self):
+        specs = env_check.build_tool_specs()
+        profiles = env_check.build_profiles(specs)
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg_file = Path(tmp) / "cfg.json"
+            cfg_file.write_text(json.dumps({"lang": "en"}), encoding="utf-8")
+            args = env_check.build_parser().parse_args(["--config", str(cfg_file)])
+            settings, _, _ = env_check.apply_config(args, list(specs), profiles)
+            self.assertEqual(settings["lang"], "en")
+
+            args2 = env_check.build_parser().parse_args(["--config", str(cfg_file), "--lang", "zh"])
+            settings2, _, _ = env_check.apply_config(args2, list(specs), profiles)
+            self.assertEqual(settings2["lang"], "zh")
+
+            cfg_file.write_text(json.dumps({"lang": "fr"}), encoding="utf-8")
+            args3 = env_check.build_parser().parse_args(["--config", str(cfg_file)])
+            with self.assertRaises(env_check.ConfigError):
+                env_check.apply_config(args3, list(specs), profiles)
+
+    @unittest.skipUnless(env_check.IS_WINDOWS and __import__("shutil").which("powershell"), "需要 Windows PowerShell")
+    def test_fallback_ps1_lang_en(self):
+        import shutil
+        here = Path(env_check.__file__).resolve().parent
+        script = here / "fallback-windows.ps1"
+        if not script.is_file():
+            self.skipTest("当前目录没有 fallback-windows.ps1")
+        with tempfile.TemporaryDirectory() as tmp:
+            ps_exe = shutil.which("powershell")
+            proc = subprocess.run(
+                [ps_exe, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script),
+                 "--lang", "en", "--no-network", "--output-dir", tmp],
+                capture_output=True, timeout=90,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr.decode("gbk", "replace")[:300])
+            data = json.loads((Path(tmp) / "env-report.json").read_text(encoding="utf-8-sig"))
+            self.assertEqual(data["meta"].get("lang"), "en")
+            self.assertTrue(data["meta"].get("fallback"))
+            for fn in ("env-report.json", "env-report.md", "env-report.html"):
+                content = (Path(tmp) / fn).read_text(encoding="utf-8-sig")
+                self.assertNotIn("开发环境体检报告", content)
 
 
 if __name__ == "__main__":
