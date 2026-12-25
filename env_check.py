@@ -269,7 +269,7 @@ _EN_TEXT = {
     '{0}.special 目前只支持 ai_access 或 python_packaging': '{0}.special currently supports only ai_access or python_packaging',
     '{0}.timeout 必须在 0.5 到 30 秒之间': '{0}.timeout must be between 0.5 and 30 seconds',
     '{0}.{1} 必须是字符串': '{0}.{1} must be a string',
-    '{0}可用 {1}': '{0}available {1}',
+    '{0}可用 {1}': '{0} available {1}',
     '{0}所在磁盘剩余空间不足 2 GB，安装依赖或构建项目可能失败。': '{0} free disk space is below 2 GB; installing dependencies or building projects may fail.',
     '{0}（低于建议 {1}）': '{0} (below suggested {1})',
     '{0}：{1}。': '{0}: {1}.',
