@@ -257,7 +257,7 @@ def smoke_test_staging(stage_dir: Path, out_root: Path) -> None:
     restricted_env = {
         "SystemRoot": win,
         "ComSpec": f"{win}\\System32\\cmd.exe",
-        "PATH": f"{win}\\System32;{win};{win}\\System32\\WindowsPowerShell\\v1.0",
+        "PATH": f"{win}\\System32;{win}\\System32\\WindowsPowerShell\\v1.0",
         "USERPROFILE": str(out_root / "fakehome"),
         "LOCALAPPDATA": str(out_root / "fakehome" / "AppData" / "Local"),
         "PROGRAMFILES": r"C:\Program Files",
