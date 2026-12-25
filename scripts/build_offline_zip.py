@@ -35,6 +35,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent
 
+# Ensure Chinese log messages never crash on non-UTF-8 CI consoles (e.g. cp1252).
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
+
 PYTHON_VERSION = "3.12.10"
 PIP_VERSION = "26.3.1"
 

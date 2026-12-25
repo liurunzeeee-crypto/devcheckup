@@ -22,6 +22,12 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+# Ensure Chinese log messages never crash on non-UTF-8 CI consoles (e.g. cp1252).
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
+
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent
 
