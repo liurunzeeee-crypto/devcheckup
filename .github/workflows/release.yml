@@ -50,15 +50,15 @@ jobs:
         run: |
           $files = Get-ChildItem dist -File | ForEach-Object { $_.FullName }
           $notes = @'
-## devcheckup Windows 产物（二选一）
+          ## devcheckup Windows packages
 
-| 压缩包 | 适合场景 | 使用方法 |
-|---|---|---|
-| `*-win64-offline.zip` | 离线机房、受保护机器、杀软严格环境（优先推荐） | 内置官方签名便携 Python 3.12.10（PSF 签名已校验），完整解压后运行 `run-windows.cmd` |
-| `*-win64-exe.zip` | 想直接双击 `devcheckup.exe`、自动在浏览器弹出 HTML 报告 | PyInstaller 打包（onedir），无需系统 Python；解压后保留整个 `devcheckup` 文件夹再双击 |
+          | Archive | Best for | How to run |
+          |---|---|---|
+          | `*-win64-offline.zip` | Offline / restricted machines, no system Python (recommended) | Bundles PSF-signed portable Python 3.12.10; extract fully and run `run-windows.cmd` |
+          | `*-win64-exe.zip` | Double-click `devcheckup.exe` and auto-open the HTML report | PyInstaller onedir build; keep the whole `devcheckup` folder after extracting |
 
-每个 zip 都附带对应的 `.sha256` 校验文件，可用 `Get-FileHash <文件> -Algorithm SHA256` 核对完整性。
-'@
+          Each zip has a matching `.sha256` file. Verify with `Get-FileHash <file> -Algorithm SHA256`.
+          '@
           Set-Content -Path (Join-Path $env:RUNNER_TEMP "release-notes.md") -Value $notes -Encoding utf8
           gh release create $env:GITHUB_REF_NAME $files --title "devcheckup $env:GITHUB_REF_NAME" --notes-file (Join-Path $env:RUNNER_TEMP "release-notes.md")
 
