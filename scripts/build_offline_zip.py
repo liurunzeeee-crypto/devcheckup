@@ -123,18 +123,28 @@ def safe_extract_zip(zf: zipfile.ZipFile, target_dir: Path) -> None:
 
 
 def verify_psf_signature(python_exe: Path) -> None:
-    ps = shutil.which("powershell.exe") or shutil.which("powershell")
-    if not ps or os.name != "nt":
-        raise RuntimeError("Authenticode 签名校验需要在 Windows 上运行 powershell.exe")
+    if os.name != "nt":
+        raise RuntimeError("Authenticode 签名校验需要在 Windows 上运行")
+    win_dir = os.environ.get("SystemRoot", r"C:\Windows")
+    sys32_ps = Path(win_dir) / r"System32\WindowsPowerShell\v1.0\powershell.exe"
+    ps = str(sys32_ps) if sys32_ps.is_file() else (shutil.which("powershell.exe") or shutil.which("powershell"))
+    if not ps:
+        raise RuntimeError("找不到 Windows PowerShell powershell.exe")
     safe_literal = str(python_exe.resolve()).replace("'", "''")
     script = (
         f"$s = Get-AuthenticodeSignature -LiteralPath '{safe_literal}'; "
         "if ($s.Status -eq 'Valid' -and $s.SignerCertificate.Subject -match 'Python Software Foundation') "
         "{ exit 0 } else { Write-Error (\"sig status: \" + $s.Status); exit 1 }"
     )
+    # Avoid inheriting PowerShell 7 module paths from a parent pwsh (GitHub Actions default shell),
+    # which breaks Microsoft.PowerShell.Security autoloading in Windows PowerShell 5.1.
+    sub_env = dict(os.environ)
+    ps5_modules = str(Path(win_dir) / r"System32\WindowsPowerShell\v1.0\Modules")
+    pf_modules = os.environ.get("ProgramFiles", r"C:\Program Files")
+    sub_env["PSModulePath"] = ps5_modules + ";" + os.path.join(pf_modules, "WindowsPowerShell", "Modules")
     proc = subprocess.run(
         [ps, "-NoProfile", "-NonInteractive", "-Command", script],
-        capture_output=True, timeout=60,
+        capture_output=True, timeout=60, env=sub_env,
     )
     if proc.returncode != 0:
         import locale
