@@ -1,5 +1,11 @@
 # devcheckup: Offline-Ready Developer Environment Checkup
 
+> [!IMPORTANT]
+> **This project is archived and no longer maintained.**
+> The repository is read-only (Archived): Issues / PRs are closed and no further features, fixes or releases will be made.
+> Published [Releases](https://github.com/liurunzeeee-crypto/devcheckup/releases) remain downloadable, and the code stays available under MIT for anyone to fork and maintain.
+> Archived on 2026-12-25.
+
 [中文说明](README.md) | **English**
 
 **devcheckup** (core engine: `env_check.py`) is a **read-only, zero-third-party-dependency** Python tool that answers three questions:
@@ -9,6 +15,20 @@
 3. How do two machines differ, and how can I hand a clean report to an AI assistant?
 
 It produces **three matching formats** from one dataset: **HTML** (self-contained, opens offline in a browser with search/filter controls), **Markdown** (paste into chat or notes), and **JSON** (for AI agents, scripts, and CI). Both **Chinese (`zh`)** and **English (`en`)** reports are supported via `--lang`.
+
+> **Naming note**: the repository is `devcheckup` and the core engine is `env_check.py`; the terminal banner and `meta.tool` still read `env-check`, and the default report folder is `env-check-report/`. All three refer to the same tool.
+
+## Contents
+
+- [Why devcheckup?](#why-devcheckup)
+- [Quick Start](#quick-start)
+- [CLI Options](#cli-options-full-engine-env_checkpy)
+- [Readiness Rules](#readiness-rules)
+- [JSON Configuration](#json-configuration)
+- [Privacy & Boundaries](#privacy--boundaries)
+- [Development](#development)
+- [AI-assisted development](#ai-assisted-development)
+- [License](#license)
 
 ## Why devcheckup?
 
@@ -172,4 +192,4 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). The repository is archived and no longer maintained; fork freely.

@@ -1,5 +1,7 @@
 # Changelog
 
+> **维护状态**：本项目已于 2026-12-25 归档为只读（Archived），不再维护，也不再发布新版本。已发布的 Release 仍可下载；需要继续演进请 fork 后自行维护。
+
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格的版本记录，并采用语义化版本号。
 
 ## [1.2.0] - 2026-12-25
