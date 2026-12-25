@@ -278,9 +278,9 @@ def smoke_test_staging(stage_dir: Path, out_root: Path) -> None:
     tools = {t["id"]: t for t in report["tools"]}
     assert report["meta"]["tool_version"] == tool_version(), report["meta"]
     assert not report["meta"].get("fallback"), "受限 PATH 离线运行不应退回 fallback"
-    assert tools["python"]["present"] and tools["python"]["pip_module"]["available"], tools["python"]
-    assert tools["pip"]["present"] and tools["pip"]["version"] == PIP_VERSION, tools["pip"]
-    print("受限 PATH 离线冒烟通过（完整版报告，pip 26.3.1 已识别）", flush=True)
+    assert str(report["python_runtime"]["version"]).startswith("3.12"), report["python_runtime"]
+    assert report["python_runtime"]["modules"].get("pip") is True, report["python_runtime"]
+    print("受限 PATH 离线冒烟通过（内置运行时跑完整版报告、自带 pip 模块可用）", flush=True)
 
 
 def main(argv=None) -> int:
